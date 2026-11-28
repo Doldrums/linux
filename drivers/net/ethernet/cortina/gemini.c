@@ -1004,6 +1004,9 @@ static void geth_cleanup_freeq(struct gemini_ethernet *geth)
 	unsigned int pages = len >> fpp_order;
 	unsigned int pn;
 
+	if (!geth->freeq_ring)
+		return;
+
 	writew(readw(geth->base + GLOBAL_SWFQ_RWPTR_REG),
 	       geth->base + GLOBAL_SWFQ_RWPTR_REG + 2);
 	writel(0, geth->base + GLOBAL_SW_FREEQ_BASE_SIZE_REG);
@@ -1021,10 +1024,17 @@ static void geth_cleanup_freeq(struct gemini_ethernet *geth)
 	}
 
 	kfree(geth->freeq_pages);
+	geth->freeq_pages = NULL;
 
 	dma_free_coherent(geth->dev,
 			  sizeof(*geth->freeq_ring) << geth->freeq_order,
 			  geth->freeq_ring, geth->freeq_dma_base);
+	geth->freeq_ring = NULL;
+}
+
+static void geth_cleanup_freeq_action(void *data)
+{
+	geth_cleanup_freeq(data);
 }
 
 /**
@@ -2391,7 +2401,6 @@ static void gemini_port_remove(struct gemini_ethernet_port *port)
 		unregister_netdev(port->netdev);
 	}
 	clk_disable_unprepare(port->pclk);
-	geth_cleanup_freeq(port->geth);
 }
 
 static void gemini_ethernet_init(struct gemini_ethernet *geth)
@@ -2646,6 +2655,7 @@ static int gemini_ethernet_probe(struct platform_device *pdev)
 	struct gemini_ethernet *geth;
 	unsigned int retry = 5;
 	u32 val;
+	int ret;
 
 	/* Global registers */
 	geth = devm_kzalloc_obj(dev, *geth);
@@ -2675,16 +2685,16 @@ static int gemini_ethernet_probe(struct platform_device *pdev)
 	/* The children will use this */
 	platform_set_drvdata(pdev, geth);
 
+	/*
+	 * The free queue is shared by both ports, so release it only after
+	 * both child devices are gone.
+	 */
+	ret = devm_add_action_or_reset(dev, geth_cleanup_freeq_action, geth);
+	if (ret)
+		return ret;
+
 	/* Spawn child devices for the two ports */
 	return devm_of_platform_populate(dev);
-}
-
-static void gemini_ethernet_remove(struct platform_device *pdev)
-{
-	struct gemini_ethernet *geth = platform_get_drvdata(pdev);
-
-	geth_cleanup_freeq(geth);
-	geth->initialized = false;
 }
 
 static const struct of_device_id gemini_ethernet_of_match[] = {
@@ -2701,7 +2711,6 @@ static struct platform_driver gemini_ethernet_driver = {
 		.of_match_table = gemini_ethernet_of_match,
 	},
 	.probe = gemini_ethernet_probe,
-	.remove = gemini_ethernet_remove,
 };
 
 static int __init gemini_ethernet_module_init(void)
