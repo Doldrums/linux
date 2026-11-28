@@ -1436,7 +1436,7 @@ static void extcon_rtk_type_c_remove(struct platform_device *pdev)
 		gpiod_put(type_c->rd_ctrl_gpio_desc);
 	type_c->rd_ctrl_gpio_desc = NULL;
 
-	free_irq(type_c->irq, type_c);
+	devm_free_irq(dev, type_c->irq, type_c);
 }
 
 static const struct type_c_cfg rtd1295_type_c_cfg = {
