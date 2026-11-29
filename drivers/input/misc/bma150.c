@@ -347,8 +347,10 @@ static int bma150_open(struct input_dev *input)
 	int error;
 
 	error = pm_runtime_get_sync(&bma150->client->dev);
-	if (error < 0 && error != -ENOSYS)
+	if (error < 0 && error != -ENOSYS) {
+		pm_runtime_put_noidle(&bma150->client->dev);
 		return error;
+	}
 
 	/*
 	 * See if runtime PM woke up the device. If runtime PM
@@ -356,8 +358,10 @@ static int bma150_open(struct input_dev *input)
 	 */
 	if (bma150->mode != BMA150_MODE_NORMAL) {
 		error = bma150_set_mode(bma150, BMA150_MODE_NORMAL);
-		if (error)
+		if (error) {
+			pm_runtime_put_sync(&bma150->client->dev);
 			return error;
+		}
 	}
 
 	return 0;
