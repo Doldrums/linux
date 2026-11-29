@@ -614,7 +614,13 @@ static int mcp251x_gpio_setup(struct mcp251x_priv *priv)
 	gpio->names = mcp251x_gpio_names;
 	gpio->can_sleep = true;
 
-	return devm_gpiochip_add_data(&priv->spi->dev, gpio, priv);
+	return gpiochip_add_data(gpio, priv);
+}
+
+static void mcp251x_gpio_remove(struct mcp251x_priv *priv)
+{
+	if (priv->gpio.parent)
+		gpiochip_remove(&priv->gpio);
 }
 #else
 static inline void mcp251x_gpio_restore(struct spi_device *spi)
@@ -624,6 +630,10 @@ static inline void mcp251x_gpio_restore(struct spi_device *spi)
 static inline int mcp251x_gpio_setup(struct mcp251x_priv *priv)
 {
 	return 0;
+}
+
+static inline void mcp251x_gpio_remove(struct mcp251x_priv *priv)
+{
 }
 #endif
 
@@ -1477,6 +1487,8 @@ static void mcp251x_can_remove(struct spi_device *spi)
 {
 	struct mcp251x_priv *priv = spi_get_drvdata(spi);
 	struct net_device *net = priv->net;
+
+	mcp251x_gpio_remove(priv);
 
 	unregister_candev(net);
 
