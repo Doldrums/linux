@@ -1983,7 +1983,13 @@ static int mcp251fdx_gpio_setup(struct mcp251xfd_priv *priv)
 	gc->ngpio = ARRAY_SIZE(mcp251xfd_gpio_names);
 	gc->names = mcp251xfd_gpio_names;
 
-	return devm_gpiochip_add_data(&priv->spi->dev, gc, priv);
+	return gpiochip_add_data(gc, priv);
+}
+
+static void mcp251fdx_gpio_remove(struct mcp251xfd_priv *priv)
+{
+	if (priv->gc.parent)
+		gpiochip_remove(&priv->gc);
 }
 
 static int
@@ -2127,7 +2133,7 @@ static int mcp251xfd_register(struct mcp251xfd_priv *priv)
 
 	err = register_candev(ndev);
 	if (err)
-		goto out_runtime_disable;
+		goto out_gpio_remove;
 
 	err = mcp251xfd_register_done(priv);
 	if (err)
@@ -2147,6 +2153,8 @@ static int mcp251xfd_register(struct mcp251xfd_priv *priv)
 
 out_unregister_candev:
 	unregister_candev(ndev);
+out_gpio_remove:
+	mcp251fdx_gpio_remove(priv);
 out_runtime_disable:
 	pm_runtime_disable(ndev->dev.parent);
 out_runtime_put_noidle:
@@ -2163,6 +2171,7 @@ static inline void mcp251xfd_unregister(struct mcp251xfd_priv *priv)
 {
 	struct net_device *ndev	= priv->ndev;
 
+	mcp251fdx_gpio_remove(priv);
 	unregister_candev(ndev);
 
 	if (pm_runtime_enabled(ndev->dev.parent)) {
