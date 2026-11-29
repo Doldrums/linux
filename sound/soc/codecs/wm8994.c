@@ -4293,10 +4293,12 @@ static int wm8994_component_probe(struct snd_soc_component *component)
 					wm8994_mic_irq, "Mic 1 detect",
 					wm8994);
 
-		if (ret != 0)
+		if (ret != 0) {
 			dev_warn(component->dev,
 				 "Failed to request Mic1 detect IRQ: %d\n",
 				 ret);
+			wm8994->micdet_irq = 0;
+		}
 
 
 		ret = wm8994_request_irq(wm8994->wm8994,
@@ -4336,10 +4338,12 @@ static int wm8994_component_probe(struct snd_soc_component *component)
 						   IRQF_ONESHOT,
 						   "Mic detect",
 						   wm8994);
-			if (ret != 0)
+			if (ret != 0) {
 				dev_warn(component->dev,
 					 "Failed to request Mic detect IRQ: %d\n",
 					 ret);
+				wm8994->micdet_irq = 0;
+			}
 		} else {
 			wm8994_request_irq(wm8994->wm8994, WM8994_IRQ_MIC1_DET,
 					   wm8958_mic_irq, "Mic detect",
