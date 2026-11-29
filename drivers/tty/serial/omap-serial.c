@@ -1664,6 +1664,7 @@ static void serial_omap_remove(struct platform_device *dev)
 
 	pm_runtime_put_sync(up->dev);
 	pm_runtime_disable(up->dev);
+	pm_runtime_put_noidle(up->dev);
 	cpu_latency_qos_remove_request(&up->pm_qos_request);
 	device_init_wakeup(&dev->dev, false);
 }
