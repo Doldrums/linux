@@ -100,11 +100,20 @@ static int lochnagar_sc_line_startup(struct snd_pcm_substream *substream,
 
 	ret = lochnagar_sc_startup(substream, dai);
 	if (ret)
-		return ret;
+		goto err_mclk;
 
-	return snd_pcm_hw_constraint_list(substream->runtime, 0,
-					  SNDRV_PCM_HW_PARAM_CHANNELS,
-					  &lochnagar_sc_chan_constraint);
+	ret = snd_pcm_hw_constraint_list(substream->runtime, 0,
+					 SNDRV_PCM_HW_PARAM_CHANNELS,
+					 &lochnagar_sc_chan_constraint);
+	if (ret)
+		goto err_mclk;
+
+	return 0;
+
+err_mclk:
+	clk_disable_unprepare(priv->mclk);
+
+	return ret;
 }
 
 static void lochnagar_sc_line_shutdown(struct snd_pcm_substream *substream,
