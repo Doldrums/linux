@@ -662,6 +662,13 @@ static struct snd_soc_component_driver es8375_codec_driver = {
 	.suspend_bias_off = 1,
 };
 
+static void es8375_disable_supplies(void *data)
+{
+	struct es8375_priv *es8375 = data;
+
+	regulator_bulk_disable(ARRAY_SIZE(es8375_core_supplies), es8375->core_supply);
+}
+
 static int es8375_read_device_properities(struct device *dev, struct es8375_priv *es8375)
 {
 	int ret, i;
@@ -694,6 +701,12 @@ static int es8375_read_device_properities(struct device *dev, struct es8375_priv
 	ret = regulator_bulk_enable(ARRAY_SIZE(es8375_core_supplies), es8375->core_supply);
 	if (ret) {
 		dev_err(dev, "Failed to enable core supplies: %d\n", ret);
+		clk_disable_unprepare(es8375->mclk);
+		return ret;
+	}
+
+	ret = devm_add_action_or_reset(dev, es8375_disable_supplies, es8375);
+	if (ret) {
 		clk_disable_unprepare(es8375->mclk);
 		return ret;
 	}
