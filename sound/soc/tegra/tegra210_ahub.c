@@ -2297,6 +2297,7 @@ static int tegra_ahub_probe(struct platform_device *pdev)
 
 	err = of_platform_populate(pdev->dev.of_node, NULL, NULL, &pdev->dev);
 	if (err) {
+		of_platform_depopulate(&pdev->dev);
 		pm_runtime_disable(&pdev->dev);
 		return dev_err_probe(&pdev->dev, err,
 				     "failed to populate child nodes\n");
@@ -2307,6 +2308,7 @@ static int tegra_ahub_probe(struct platform_device *pdev)
 
 static void tegra_ahub_remove(struct platform_device *pdev)
 {
+	of_platform_depopulate(&pdev->dev);
 	pm_runtime_disable(&pdev->dev);
 }
 
