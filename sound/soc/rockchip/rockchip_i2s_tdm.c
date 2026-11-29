@@ -1406,6 +1406,7 @@ static int rockchip_i2s_tdm_probe(struct platform_device *pdev)
 		goto err_disable_hclk;
 	}
 
+	pm_runtime_set_active(&pdev->dev);
 	pm_runtime_enable(&pdev->dev);
 
 	regmap_update_bits(i2s_tdm->regmap, I2S_DMACR, I2S_DMACR_TDL_MASK,
@@ -1434,6 +1435,8 @@ err_suspend:
 	if (!pm_runtime_status_suspended(&pdev->dev))
 		i2s_tdm_runtime_suspend(&pdev->dev);
 	pm_runtime_disable(&pdev->dev);
+
+	return ret;
 
 err_disable_hclk:
 	clk_disable_unprepare(i2s_tdm->hclk);
