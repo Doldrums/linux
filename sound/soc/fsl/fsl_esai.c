@@ -1051,7 +1051,7 @@ static int fsl_esai_probe(struct platform_device *pdev)
 
 	ret = fsl_esai_hw_init(esai_priv);
 	if (ret)
-		goto err_pm_get_sync;
+		goto err_pm_put;
 
 	esai_priv->tx_mask = 0xFFFFFFFF;
 	esai_priv->rx_mask = 0xFFFFFFFF;
@@ -1087,6 +1087,8 @@ static int fsl_esai_probe(struct platform_device *pdev)
 
 	return ret;
 
+err_pm_put:
+	pm_runtime_put_noidle(&pdev->dev);
 err_pm_get_sync:
 	if (!pm_runtime_status_suspended(&pdev->dev))
 		fsl_esai_runtime_suspend(&pdev->dev);
