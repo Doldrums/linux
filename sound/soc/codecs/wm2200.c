@@ -80,6 +80,7 @@ struct wm2200_priv {
 	struct wm2200_pdata pdata;
 	struct regulator_bulk_data core_supplies[WM2200_NUM_CORE_SUPPLIES];
 	struct gpio_desc *ldo_ena;
+	bool irq_requested;
 	struct gpio_desc *reset;
 
 	struct completion fll_lock;
@@ -2388,13 +2389,15 @@ static int wm2200_i2c_probe(struct i2c_client *i2c)
 		ret = request_threaded_irq(i2c->irq, NULL, wm2200_irq,
 					   IRQF_TRIGGER_HIGH | IRQF_ONESHOT,
 					   "wm2200", wm2200);
-		if (ret == 0)
+		if (ret == 0) {
+			wm2200->irq_requested = true;
 			regmap_update_bits(wm2200->regmap,
 					   WM2200_INTERRUPT_STATUS_2_MASK,
 					   WM2200_FLL_LOCK_EINT, 0);
-		else
+		} else {
 			dev_err(&i2c->dev, "Failed to request IRQ %d: %d\n",
 				i2c->irq, ret);
+		}
 	}
 
 	pm_runtime_set_active(&i2c->dev);
@@ -2412,7 +2415,7 @@ static int wm2200_i2c_probe(struct i2c_client *i2c)
 
 err_pm_runtime:
 	pm_runtime_disable(&i2c->dev);
-	if (i2c->irq)
+	if (wm2200->irq_requested)
 		free_irq(i2c->irq, wm2200);
 err_reset:
 	gpiod_set_value_cansleep(wm2200->reset, 1);
@@ -2429,7 +2432,7 @@ static void wm2200_i2c_remove(struct i2c_client *i2c)
 	struct wm2200_priv *wm2200 = i2c_get_clientdata(i2c);
 
 	pm_runtime_disable(&i2c->dev);
-	if (i2c->irq)
+	if (wm2200->irq_requested)
 		free_irq(i2c->irq, wm2200);
 	/* Assert RESET, disable LDO */
 	gpiod_set_value_cansleep(wm2200->reset, 1);
