@@ -866,7 +866,8 @@ static void cs4234_i2c_remove(struct i2c_client *i2c_client)
 
 	snd_soc_unregister_component(dev);
 	pm_runtime_disable(dev);
-	cs4234_shutdown(cs4234);
+	if (!pm_runtime_status_suspended(dev))
+		cs4234_shutdown(cs4234);
 }
 
 static int cs4234_runtime_resume(struct device *dev)
