@@ -208,6 +208,8 @@ static int pistachio_internal_dac_probe(struct platform_device *pdev)
 
 err_pwr:
 	pm_runtime_disable(&pdev->dev);
+	if (pm_runtime_status_suspended(&pdev->dev))
+		return ret;
 	pistachio_internal_dac_pwr_off(dac);
 err_regulator:
 	regulator_disable(dac->supply);
@@ -220,8 +222,10 @@ static void pistachio_internal_dac_remove(struct platform_device *pdev)
 	struct pistachio_internal_dac *dac = dev_get_drvdata(&pdev->dev);
 
 	pm_runtime_disable(&pdev->dev);
-	pistachio_internal_dac_pwr_off(dac);
-	regulator_disable(dac->supply);
+	if (!pm_runtime_status_suspended(&pdev->dev)) {
+		pistachio_internal_dac_pwr_off(dac);
+		regulator_disable(dac->supply);
+	}
 }
 
 static int pistachio_internal_dac_rt_resume(struct device *dev)
