@@ -29,15 +29,13 @@ static int cs42xx8_i2c_probe(struct i2c_client *i2c)
 	if (ret)
 		return ret;
 
-	pm_runtime_enable(&i2c->dev);
+	ret = devm_pm_runtime_enable(&i2c->dev);
+	if (ret)
+		return ret;
+
 	pm_request_idle(&i2c->dev);
 
 	return 0;
-}
-
-static void cs42xx8_i2c_remove(struct i2c_client *i2c)
-{
-	pm_runtime_disable(&i2c->dev);
 }
 
 static const struct of_device_id cs42xx8_of_match[] = {
@@ -61,7 +59,6 @@ static struct i2c_driver cs42xx8_i2c_driver = {
 		.of_match_table = cs42xx8_of_match,
 	},
 	.probe = cs42xx8_i2c_probe,
-	.remove = cs42xx8_i2c_remove,
 	.id_table = cs42xx8_i2c_id,
 };
 
