@@ -61,7 +61,6 @@
 struct meson_rtc {
 	struct device		*dev;		/* device we bound from */
 	struct reset_control	*reset;		/* reset source */
-	struct regulator	*vdd;		/* voltage input */
 	struct regmap		*peripheral;	/* peripheral registers */
 	struct regmap		*serial;	/* serial registers */
 };
@@ -327,22 +326,16 @@ static int meson_rtc_probe(struct platform_device *pdev)
 		return PTR_ERR(rtc->reset);
 	}
 
-	rtc->vdd = devm_regulator_get(dev, "vdd");
-	if (IS_ERR(rtc->vdd)) {
-		dev_err(dev, "failed to get the vdd-supply\n");
-		return PTR_ERR(rtc->vdd);
-	}
-
-	ret = regulator_enable(rtc->vdd);
+	ret = devm_regulator_get_enable(dev, "vdd");
 	if (ret) {
-		dev_err(dev, "failed to enable vdd-supply\n");
+		dev_err(dev, "failed to get or enable vdd-supply\n");
 		return ret;
 	}
 
 	ret = meson_rtc_write_static(rtc, MESON_STATIC_DEFAULT);
 	if (ret) {
 		dev_err(dev, "failed to set static values\n");
-		goto out_disable_vdd;
+		return ret;
 	}
 
 	rtc->serial = devm_regmap_init(dev, &meson_rtc_serial_bus, rtc,
@@ -350,7 +343,7 @@ static int meson_rtc_probe(struct platform_device *pdev)
 	if (IS_ERR(rtc->serial)) {
 		dev_err(dev, "failed to create serial regmap\n");
 		ret = PTR_ERR(rtc->serial);
-		goto out_disable_vdd;
+		return ret;
 	}
 
 	/*
@@ -360,23 +353,19 @@ static int meson_rtc_probe(struct platform_device *pdev)
 	ret = regmap_read(rtc->serial, RTC_COUNTER, &tm);
 	if (ret) {
 		dev_err(dev, "cannot read RTC counter, RTC not functional\n");
-		goto out_disable_vdd;
+		return ret;
 	}
 
 	meson_rtc_nvmem_config.priv = rtc;
 	ret = devm_rtc_nvmem_register(rtc_dev, &meson_rtc_nvmem_config);
 	if (ret)
-		goto out_disable_vdd;
+		return ret;
 
 	ret = devm_rtc_register_device(rtc_dev);
 	if (ret)
-		goto out_disable_vdd;
+		return ret;
 
 	return 0;
-
-out_disable_vdd:
-	regulator_disable(rtc->vdd);
-	return ret;
 }
 
 static const __maybe_unused struct of_device_id meson_rtc_dt_match[] = {
