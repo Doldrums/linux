@@ -790,15 +790,13 @@ static int ak4458_i2c_probe(struct i2c_client *i2c)
 		return ret;
 	}
 
-	pm_runtime_enable(&i2c->dev);
+	ret = devm_pm_runtime_enable(&i2c->dev);
+	if (ret)
+		return ret;
+
 	regcache_cache_only(ak4458->regmap, true);
 
 	return 0;
-}
-
-static void ak4458_i2c_remove(struct i2c_client *i2c)
-{
-	pm_runtime_disable(&i2c->dev);
 }
 
 static const struct of_device_id ak4458_of_match[] = {
@@ -815,7 +813,6 @@ static struct i2c_driver ak4458_i2c_driver = {
 		.of_match_table = ak4458_of_match,
 		},
 	.probe = ak4458_i2c_probe,
-	.remove = ak4458_i2c_remove,
 };
 
 module_i2c_driver(ak4458_i2c_driver);
