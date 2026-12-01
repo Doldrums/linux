@@ -717,6 +717,8 @@ static int max9860_probe(struct i2c_client *i2c)
 
 err_pm:
 	pm_runtime_disable(dev);
+	if (pm_runtime_status_suspended(dev))
+		return ret;
 err_regulator:
 	regulator_disable(max9860->dvddio);
 	return ret;
@@ -728,7 +730,8 @@ static void max9860_remove(struct i2c_client *i2c)
 	struct max9860_priv *max9860 = dev_get_drvdata(dev);
 
 	pm_runtime_disable(dev);
-	regulator_disable(max9860->dvddio);
+	if (!pm_runtime_status_suspended(dev))
+		regulator_disable(max9860->dvddio);
 }
 
 static const struct i2c_device_id max9860_i2c_id[] = {
