@@ -313,29 +313,37 @@ static int imx91_tmu_probe(struct platform_device *pdev)
 	pm_runtime_get_noresume(dev);
 	ret = devm_pm_runtime_enable(dev);
 	if (ret)
-		return ret;
+		goto err_put;
 
 	tmu->tzd = devm_thermal_of_zone_register(dev, 0, tmu, &tmu_tz_ops);
-	if (IS_ERR(tmu->tzd))
-		return dev_err_probe(dev, PTR_ERR(tmu->tzd),
-				     "failed to register thermal zone sensor\n");
+	if (IS_ERR(tmu->tzd)) {
+		ret = dev_err_probe(dev, PTR_ERR(tmu->tzd),
+				    "failed to register thermal zone sensor\n");
+		goto err_put;
+	}
 
 	devm_thermal_add_hwmon_sysfs(dev, tmu->tzd);
 
 	irq = platform_get_irq(pdev, 0);
-	if (irq < 0)
-		return irq;
+	if (irq < 0) {
+		ret = irq;
+		goto err_put;
+	}
 
 	ret = devm_request_threaded_irq(dev, irq, imx91_tmu_alarm_irq,
 					imx91_tmu_alarm_irq_thread,
 					IRQF_ONESHOT, "imx91_thermal", tmu);
 
 	if (ret < 0)
-		return ret;
+		goto err_put;
 
 	pm_runtime_put(dev);
 
 	return 0;
+
+err_put:
+	pm_runtime_put_noidle(dev);
+	return ret;
 }
 
 static int imx91_tmu_runtime_suspend(struct device *dev)
