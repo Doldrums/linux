@@ -69,34 +69,18 @@ static int dac124s085_probe(struct spi_device *spi)
 		led->ldev.brightness = LED_OFF;
 		led->ldev.max_brightness = 0xfff;
 		led->ldev.brightness_set_blocking = dac124s085_set_brightness;
-		ret = led_classdev_register(&spi->dev, &led->ldev);
+		ret = devm_led_classdev_register(&spi->dev, &led->ldev);
 		if (ret < 0)
-			goto eledcr;
+			return ret;
 	}
 
 	spi_set_drvdata(spi, dac);
 
 	return 0;
-
-eledcr:
-	while (i--)
-		led_classdev_unregister(&dac->leds[i].ldev);
-
-	return ret;
-}
-
-static void dac124s085_remove(struct spi_device *spi)
-{
-	struct dac124s085	*dac = spi_get_drvdata(spi);
-	int i;
-
-	for (i = 0; i < ARRAY_SIZE(dac->leds); i++)
-		led_classdev_unregister(&dac->leds[i].ldev);
 }
 
 static struct spi_driver dac124s085_driver = {
 	.probe		= dac124s085_probe,
-	.remove		= dac124s085_remove,
 	.driver = {
 		.name	= "dac124s085",
 	},
