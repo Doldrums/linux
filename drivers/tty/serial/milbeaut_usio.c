@@ -548,6 +548,7 @@ static int mlb_usio_probe(struct platform_device *pdev)
 		dev_err(&pdev->dev, "Adding port failed: %d\n", ret);
 		goto failed;
 	}
+	platform_set_drvdata(pdev, port);
 	return 0;
 
 failed:
@@ -558,7 +559,7 @@ failed:
 
 static void mlb_usio_remove(struct platform_device *pdev)
 {
-	struct uart_port *port = &mlb_usio_ports[pdev->id];
+	struct uart_port *port = platform_get_drvdata(pdev);
 	struct clk *clk = port->private_data;
 
 	uart_remove_one_port(&mlb_usio_uart_driver, port);
