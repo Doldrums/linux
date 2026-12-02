@@ -493,7 +493,7 @@ static int cs40l50_vibra_probe(struct platform_device *pdev)
 	struct cs40l50_vibra *vib;
 	int error;
 
-	vib = devm_kzalloc_obj(pdev->dev.parent, *vib);
+	vib = devm_kzalloc_obj(&pdev->dev, *vib);
 	if (!vib)
 		return -ENOMEM;
 
@@ -501,7 +501,7 @@ static int cs40l50_vibra_probe(struct platform_device *pdev)
 	vib->regmap = cs40l50->regmap;
 	vib->dsp = cs40l50_dsp;
 
-	vib->input = devm_input_allocate_device(vib->dev);
+	vib->input = devm_input_allocate_device(&pdev->dev);
 	if (!vib->input)
 		return -ENOMEM;
 
@@ -529,7 +529,7 @@ static int cs40l50_vibra_probe(struct platform_device *pdev)
 	if (!vib->vib_wq)
 		return -ENOMEM;
 
-	error = devm_add_action_or_reset(vib->dev, cs40l50_remove_wq, vib->vib_wq);
+	error = devm_add_action_or_reset(&pdev->dev, cs40l50_remove_wq, vib->vib_wq);
 	if (error)
 		return error;
 
