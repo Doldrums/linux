@@ -150,7 +150,7 @@ static int sun4i_gpadc_probe(struct platform_device *pdev)
 		return ret;
 	}
 
-	ret = devm_mfd_add_devices(dev->dev, 0, cells, size, NULL, 0, NULL);
+	ret = mfd_add_devices(dev->dev, 0, cells, size, NULL, 0, NULL);
 	if (ret) {
 		dev_err(&pdev->dev, "failed to add MFD devices: %d\n", ret);
 		return ret;
@@ -159,12 +159,18 @@ static int sun4i_gpadc_probe(struct platform_device *pdev)
 	return 0;
 }
 
+static void sun4i_gpadc_remove(struct platform_device *pdev)
+{
+	mfd_remove_devices(&pdev->dev);
+}
+
 static struct platform_driver sun4i_gpadc_driver = {
 	.driver = {
 		.name = "sun4i-gpadc",
 		.of_match_table = sun4i_gpadc_of_match,
 	},
 	.probe = sun4i_gpadc_probe,
+	.remove = sun4i_gpadc_remove,
 };
 
 module_platform_driver(sun4i_gpadc_driver);
