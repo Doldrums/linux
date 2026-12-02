@@ -425,6 +425,13 @@ static const struct thermal_zone_device_ops sun4i_ts_tz_ops = {
 	.get_temp = &sun4i_gpadc_get_temp,
 };
 
+static void sun4i_gpadc_unregister_tz(void *data)
+{
+	struct sun4i_gpadc_iio *info = data;
+
+	devm_thermal_of_zone_unregister(info->sensor_device, info->tzd);
+}
+
 static const struct dev_pm_ops sun4i_gpadc_pm_ops = {
 	.runtime_suspend = &sun4i_gpadc_runtime_suspend,
 	.runtime_resume = &sun4i_gpadc_runtime_resume,
@@ -642,6 +649,15 @@ static int sun4i_gpadc_probe(struct platform_device *pdev)
 					    PTR_ERR(info->tzd),
 					    "could not register thermal sensor\n");
 			goto err_map;
+		}
+
+		/* The zone of an MFD cell lives on the parent, drop it on unbind */
+		if (!IS_ERR(info->tzd) && info->sensor_device != &pdev->dev) {
+			ret = devm_add_action_or_reset(&pdev->dev,
+						       sun4i_gpadc_unregister_tz,
+						       info);
+			if (ret)
+				goto err_map;
 		}
 	}
 
