@@ -170,6 +170,7 @@ static struct clk *bcm2835_i2c_register_div(struct device *dev,
 	struct clk_bcm2835_i2c *priv;
 	char name[32];
 	const char *mclk_name;
+	int ret;
 
 	snprintf(name, sizeof(name), "%s_div", dev_name(dev));
 
@@ -188,7 +189,10 @@ static struct clk *bcm2835_i2c_register_div(struct device *dev,
 	priv->hw.init = &init;
 	priv->i2c_dev = i2c_dev;
 
-	clk_hw_register_clkdev(&priv->hw, "div", dev_name(dev));
+	ret = devm_clk_hw_register_clkdev(dev, &priv->hw, "div", dev_name(dev));
+	if (ret)
+		return ERR_PTR(ret);
+
 	return devm_clk_register(dev, &priv->hw);
 }
 
