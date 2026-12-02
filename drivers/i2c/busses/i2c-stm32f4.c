@@ -777,15 +777,19 @@ static int stm32f4_i2c_probe(struct platform_device *pdev)
 		return dev_err_probe(&pdev->dev, -EINVAL,
 				     "IRQ error missing or invalid\n");
 
-	i2c_dev->clk = devm_clk_get_enabled(&pdev->dev, NULL);
+	i2c_dev->clk = devm_clk_get_prepared(&pdev->dev, NULL);
 	if (IS_ERR(i2c_dev->clk))
 		return dev_err_probe(&pdev->dev, PTR_ERR(i2c_dev->clk),
-				     "Failed to enable clock\n");
+				     "Failed to prepare clock\n");
 
 	rst = devm_reset_control_get_exclusive(&pdev->dev, NULL);
 	if (IS_ERR(rst))
 		return dev_err_probe(&pdev->dev, PTR_ERR(rst),
 				     "Error: Missing reset ctrl\n");
+
+	ret = clk_enable(i2c_dev->clk);
+	if (ret)
+		return ret;
 
 	reset_control_assert(rst);
 	udelay(2);
@@ -801,16 +805,16 @@ static int stm32f4_i2c_probe(struct platform_device *pdev)
 	ret = devm_request_irq(&pdev->dev, irq_event, stm32f4_i2c_isr_event, 0,
 			       pdev->name, i2c_dev);
 	if (ret)
-		return ret;
+		goto clk_disable;
 
 	ret = devm_request_irq(&pdev->dev, irq_error, stm32f4_i2c_isr_error, 0,
 			       pdev->name, i2c_dev);
 	if (ret)
-		return ret;
+		goto clk_disable;
 
 	ret = stm32f4_i2c_hw_config(i2c_dev);
 	if (ret)
-		return ret;
+		goto clk_disable;
 
 	adap = &i2c_dev->adap;
 	i2c_set_adapdata(adap, i2c_dev);
@@ -826,7 +830,7 @@ static int stm32f4_i2c_probe(struct platform_device *pdev)
 
 	ret = i2c_add_adapter(adap);
 	if (ret)
-		return ret;
+		goto clk_disable;
 
 	platform_set_drvdata(pdev, i2c_dev);
 
@@ -835,6 +839,10 @@ static int stm32f4_i2c_probe(struct platform_device *pdev)
 	dev_info(i2c_dev->dev, "STM32F4 I2C driver registered\n");
 
 	return 0;
+
+clk_disable:
+	clk_disable(i2c_dev->clk);
+	return ret;
 }
 
 static void stm32f4_i2c_remove(struct platform_device *pdev)
