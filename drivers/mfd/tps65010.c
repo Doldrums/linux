@@ -630,7 +630,7 @@ static int tps65010_probe(struct i2c_client *client)
 		tps->chip.ngpio = 7;
 		tps->chip.can_sleep = 1;
 
-		status = gpiochip_add_data(&tps->chip, tps);
+		status = devm_gpiochip_add_data(&client->dev, &tps->chip, tps);
 		if (status < 0)
 			dev_err(&client->dev, "can't add gpiochip, err %d\n",
 					status);
